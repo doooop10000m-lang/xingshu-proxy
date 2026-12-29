@@ -1,30 +1,28 @@
-export const config = { runtime: 'edge' };
+module.exports = async function handler(req, res) {
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Access-Control-Allow-Methods', 'POST, GET, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', '*');
 
-export default async function handler(req) {
   if (req.method === 'OPTIONS') {
-    return new Response(null, {
-      headers: {
-        'Access-Control-Allow-Origin': '*',
-        'Access-Control-Allow-Methods': 'POST, GET, OPTIONS',
-        'Access-Control-Allow-Headers': '*',
-      },
-    });
+    return res.status(200).end();
   }
 
-  const target = "https://xingshuapi.com" + "/v1/chat/completions";
+  try {
+    const target = "https://xingshuapi.com" + "/v1/chat/completions";
+    const response = await fetch(target, {
+      method: 'POST',
+      headers: {
+        'Authorization': req.headers['authorization'] || '',
+        'Content-Type': 'application/json',
+        'User-Agent': 'Mozilla/5.0'
+      },
+      body: typeof req.body === 'string' ? req.body : JSON.stringify(req.body)
+    });
 
-  const res = await fetch(target, {
-    method: 'POST',
-    headers: {
-      'Authorization': req.headers.get('Authorization') || '',
-      'Content-Type': 'application/json',
-    },
-    body: req.body,
-  });
-
-  const headers = new Headers(res.headers);
-  headers.set('Access-Control-Allow-Origin', '*');
-  headers.set('Access-Control-Allow-Headers', '*');
-
-  return new Response(res.body, { status: res.status, headers });
-}
+    const data = await response.text();
+    res.setHeader('Content-Type', response.headers.get('content-type') || 'application/json');
+    return res.status(response.status).send(data);
+  } catch (err) {
+    return res.status(500).json({ error: err.message });
+  }
+};
